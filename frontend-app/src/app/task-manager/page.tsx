@@ -5,30 +5,38 @@ import { useQuery, useMutation, gql } from "@apollo/client";
 import { userApi } from "@/lib/api";
 import { useRouter } from "next/navigation";
 
+// --- PERUBAHAN QUERY ---
 // GraphQL queries and mutations
-const GET_POSTS = gql`
-  query GetPosts {
-    posts {
+const GET_TASKS = gql`
+  query GetTasks {
+    tasks {
       id
       title
-      content
-      author
+      description
+      completed
+      assignee
       createdAt
     }
   }
 `;
 
-const CREATE_POST = gql`
-  mutation CreatePost($title: String!, $content: String!, $author: String!) {
-    createPost(title: $title, content: $content, author: $author) {
+const CREATE_TASK = gql`
+  mutation CreateTask(
+    $title: String!
+    $description: String
+    $assignee: String
+  ) {
+    createTask(title: $title, description: $description, assignee: $assignee) {
       id
       title
-      content
-      author
+      description
+      completed
+      assignee
       createdAt
     }
   }
 `;
+// --- AKHIR PERUBAHAN QUERY ---
 
 // Definisikan tipe User
 interface User {
@@ -42,23 +50,30 @@ export default function TaskManager() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [newPost, setNewPost] = useState({
+
+  // --- PERUBAHAN STATE ---
+  const [newTask, setNewTask] = useState({
     title: "",
-    content: "",
-    author: "",
+    description: "",
+    assignee: "",
   });
+  // --- AKHIR PERUBAHAN STATE ---
 
   const router = useRouter();
 
-  // GraphQL queries
+  // --- PERUBAHAN PANGGILAN GQL ---
   const {
-    data: postsData,
-    loading: postsLoading,
-    refetch: refetchPosts,
-  } = useQuery(GET_POSTS, { fetchPolicy: "network-only" }); // Selalu ambil data terbaru
-  const [createPost] = useMutation(CREATE_POST);
+    data: tasksData,
+    loading: tasksLoading,
+    refetch: refetchTasks,
+  } = useQuery(GET_TASKS, {
+    skip: !currentUser,
+    fetchPolicy: "network-only",
+  });
+  const [createTask] = useMutation(CREATE_TASK);
+  // --- AKHIR PERUBAHAN PANGGILAN GQL ---
 
-  // Cek autentikasi dan ambil data
+  // EFEK 1: Validasi Autentikasi (Hanya berjalan sekali saat mount)
   useEffect(() => {
     const token = localStorage.getItem("jwt-token");
     const userJson = localStorage.getItem("current-user");
@@ -67,13 +82,21 @@ export default function TaskManager() {
       // Jika tidak ada token, paksa kembali ke login
       router.push("/");
     } else {
-      // Jika ada token, set user dan ambil data
-      const user = JSON.parse(userJson);
-      setCurrentUser(user);
-      fetchUsers();
-      refetchPosts();
+      // Jika ada token, set user. Ini akan memicu Efek 2.
+      setCurrentUser(JSON.parse(userJson));
     }
-  }, [router, refetchPosts]);
+  }, [router]);
+
+  // EFEK 2: Pengambilan Data (Hanya berjalan setelah currentUser di-set)
+  useEffect(() => {
+    if (currentUser) {
+      fetchUsers();
+      refetchTasks(); // Panggil refetch yang baru
+      // Set assignee default ke user saat ini
+      setNewTask((prev) => ({ ...prev, assignee: currentUser.name }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser]); // Hanya bergantung pada currentUser
 
   const fetchUsers = async () => {
     setLoading(true);
@@ -90,23 +113,25 @@ export default function TaskManager() {
     }
   };
 
-  const handleCreatePost = async (e: React.FormEvent) => {
+  // --- PERUBAHAN HANDLER ---
+  const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentUser) return; // Pastikan user ada
+    if (!currentUser) return;
     try {
-      await createPost({
+      await createTask({
         variables: {
-          title: newPost.title,
-          content: newPost.content,
-          author: currentUser.name, // Gunakan nama user yang login
+          title: newTask.title,
+          description: newTask.description,
+          assignee: newTask.assignee || currentUser.name, // Default ke diri sendiri
         },
       });
-      setNewPost({ title: "", content: "", author: "" });
-      refetchPosts();
+      setNewTask({ title: "", description: "", assignee: currentUser.name }); // Reset form
+      refetchTasks();
     } catch (error) {
-      console.error("Error creating post:", error);
+      console.error("Error creating task:", error);
     }
   };
+  // --- AKHIR PERUBAHAN HANDLER ---
 
   const handleDeleteUser = async (id: string) => {
     if (window.confirm("Apakah Anda yakin ingin menghapus user ini?")) {
@@ -125,7 +150,6 @@ export default function TaskManager() {
     router.push("/"); // Kembali ke halaman login
   };
 
-  // Jika currentUser belum ter-load (mis. saat redirect)
   if (!currentUser) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -134,6 +158,7 @@ export default function TaskManager() {
     );
   }
 
+  // --- PERUBAHAN JSX ---
   return (
     <div className="min-h-screen bg-gray-100 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
@@ -154,7 +179,6 @@ export default function TaskManager() {
           </div>
         </div>
 
-        {/* Konten dashboard yang dipindahkan dari page.tsx */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* Users Section (REST API) */}
           <div className="bg-white shadow rounded-lg p-6">
@@ -190,63 +214,81 @@ export default function TaskManager() {
             )}
           </div>
 
-          {/* Posts Section (GraphQL) */}
+          {/* Tasks Section (GraphQL) */}
           <div className="bg-white shadow rounded-lg p-6">
             <h2 className="text-2xl font-bold text-gray-900 mb-6">
-              Posts (GraphQL)
+              Tasks (GraphQL)
             </h2>
 
-            {/* Create Post Form */}
-            <form onSubmit={handleCreatePost} className="mb-6">
+            {/* Create Task Form */}
+            <form onSubmit={handleCreateTask} className="mb-6">
               <div className="grid grid-cols-1 gap-4">
                 <input
                   type="text"
-                  placeholder="Title"
-                  value={newPost.title}
+                  placeholder="Judul Tugas"
+                  value={newTask.title}
                   onChange={(e) =>
-                    setNewPost({ ...newPost, title: e.target.value })
+                    setNewTask({ ...newTask, title: e.target.value })
                   }
                   className="border rounded-md px-3 py-2"
                   required
                 />
                 <textarea
-                  placeholder="Content"
-                  value={newPost.content}
+                  placeholder="Deskripsi"
+                  value={newTask.description}
                   onChange={(e) =>
-                    setNewPost({ ...newPost, content: e.target.value })
+                    setNewTask({ ...newTask, description: e.target.value })
                   }
-                  className="border rounded-md px-3 py-2 h-24"
-                  required
+                  className="border rounded-md px-3 py-2 h-20"
                 />
                 <input
                   type="text"
-                  placeholder="Author"
-                  value={currentUser.name}
-                  className="border rounded-md px-3 py-2 bg-gray-100"
-                  disabled
+                  placeholder="Ditugaskan kepada"
+                  value={newTask.assignee}
+                  onChange={(e) =>
+                    setNewTask({ ...newTask, assignee: e.target.value })
+                  }
+                  className="border rounded-md px-3 py-2"
                 />
                 <button
                   type="submit"
                   className="bg-green-500 text-white px-4 py-2 rounded-md hover:bg-green-600"
                 >
-                  Add Post
+                  Add Task
                 </button>
               </div>
             </form>
 
-            {/* Posts List */}
-            {postsLoading ? (
-              <p>Loading posts...</p>
+            {/* Tasks List */}
+            {tasksLoading ? (
+              <p>Loading tasks...</p>
             ) : (
               <div className="space-y-4 max-h-96 overflow-y-auto">
-                {postsData?.posts.map((post: any) => (
-                  <div key={post.id} className="p-4 border rounded">
-                    <h3 className="font-semibold text-lg">{post.title}</h3>
-                    <p className="text-gray-600 mt-2">{post.content}</p>
+                {tasksData?.tasks.map((task: any) => (
+                  <div
+                    key={task.id}
+                    className={`p-4 border rounded ${
+                      task.completed ? "bg-gray-50 opacity-60" : ""
+                    }`}
+                  >
+                    <h3
+                      className={`font-semibold text-lg ${
+                        task.completed ? "line-through" : ""
+                      }`}
+                    >
+                      {task.title}
+                    </h3>
+                    <p
+                      className={`text-gray-600 mt-2 ${
+                        task.completed ? "line-through" : ""
+                      }`}
+                    >
+                      {task.description}
+                    </p>
                     <div className="flex justify-between items-center mt-3 text-sm text-gray-500">
-                      <span>By: {post.author}</span>
+                      <span>Untuk: {task.assignee || "Belum ditugaskan"}</span>
                       <span>
-                        {new Date(post.createdAt).toLocaleDateString()}
+                        {new Date(task.createdAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>

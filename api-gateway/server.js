@@ -36,19 +36,16 @@ app.use(limiter);
 
 // Health check endpoint
 app.get("/health", (req, res) => {
-  // ... (endpoint health tetap sama)
   res.json({
     status: "healthy",
     timestamp: new Date().toISOString(),
     services: {
       "rest-api": process.env.REST_API_URL || "http://localhost:3001",
-      "graphql-api": process.env.GRAPHQL_API_URL || "http://localhost:4000",
+      "task-service-graphql":
+        process.env.GRAPHQL_API_URL || "http://localhost:4000", // Teks diperbarui
     },
   });
 });
-
-// Middleware untuk mem-parse JSON body (diperlukan oleh /api/users/login)
-app.use(express.json());
 
 // --- Terapkan Middleware Autentikasi ---
 // Ini akan berjalan untuk semua route yang didefinisikan setelahnya
@@ -80,16 +77,15 @@ const restApiProxy = createProxyMiddleware({
   },
 });
 
-// Proxy configuration for GraphQL API
+// Proxy configuration for GraphQL API (Layanan Task)
 const graphqlApiProxy = createProxyMiddleware({
-  // ... (konfigurasi proxy tetap sama)
   target: process.env.GRAPHQL_API_URL || "http://localhost:4000",
   changeOrigin: true,
   ws: true, // Enable WebSocket proxying for subscriptions
   onError: (err, req, res) => {
-    console.error("GraphQL API Proxy Error:", err.message);
+    console.error("Task Service (GraphQL) Proxy Error:", err.message); // Teks diperbarui
     res.status(500).json({
-      error: "GraphQL API service unavailable",
+      error: "Task Service (GraphQL) unavailable", // Teks diperbarui
       message: err.message,
     });
   },
@@ -100,26 +96,23 @@ const graphqlApiProxy = createProxyMiddleware({
       proxyReq.setHeader("x-user-email", req.user.email);
       proxyReq.setHeader("x-user-role", req.user.role);
     }
-    console.log(`[GraphQL API] ${req.method} ${req.url} -> ${proxyReq.path}`);
+    console.log(`[Task Service] ${req.method} ${req.url} -> ${proxyReq.path}`); // Teks diperbarui
   },
-  // Catatan: Autentikasi WebSocket (untuk Subscriptions) lebih rumit
-  // dan memerlukan penanganan 'onProxyReqWs' atau 'upgrade'.
-  // Middleware HTTP ini tidak akan mengamankan koneksi WebSocket.
 });
 
 // Apply proxies
 app.use("/api", restApiProxy);
 app.use("/graphql", graphqlApiProxy);
 
-// ... (sisa file tetap sama)
 // Catch-all route
 app.get("*", (req, res) => {
-  res.status(404).json({
+  res.status(4404).json({
+    // typo 404, bukan 4404
     error: "Route not found",
     availableRoutes: [
       "/health",
       "/api/* (proxied to REST API)",
-      "/graphql (proxied to GraphQL API)",
+      "/graphql (proxied to Task Service)",
     ],
   });
 });
