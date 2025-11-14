@@ -1,18 +1,32 @@
-'use client';
+"use client";
 
-import { ApolloClient, InMemoryCache, ApolloProvider, createHttpLink } from '@apollo/client';
-import { setContext } from '@apollo/client/link/context';
+import {
+  ApolloClient,
+  InMemoryCache,
+  ApolloProvider,
+  createHttpLink,
+} from "@apollo/client";
+import { setContext } from "@apollo/client/link/context";
 
 const httpLink = createHttpLink({
-  uri: process.env.NEXT_PUBLIC_GRAPHQL_URL || 'http://localhost:4000/graphql',
+  uri: process.env.NEXT_PUBLIC_API_GATEWAY_URL // Arahkan ke API Gateway
+    ? `${process.env.NEXT_PUBLIC_API_GATEWAY_URL}/graphql`
+    : "http://localhost:3000/graphql",
 });
 
 const authLink = setContext((_, { headers }) => {
+  // Cek apakah kode berjalan di browser
+  let token = null;
+  if (typeof window !== "undefined") {
+    token = localStorage.getItem("jwt-token");
+  }
+
   return {
     headers: {
       ...headers,
-    }
-  }
+      authorization: token ? `Bearer ${token}` : "",
+    },
+  };
 });
 
 const client = new ApolloClient({
