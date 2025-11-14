@@ -50,19 +50,19 @@ Frontend (Next.js) → API Gateway → REST API Service
 **Windows Users:**
 Simply double-click `start.bat` and choose an option from the menu!
 
-1. **Buat Kunci Privat (untuk services/rest-api)**
+**1. Buat Kunci Privat (untuk services/rest-api)**
 
 ```bash
 openssl genrsa -out services/rest-api/private.key 2048
 ```
 
-2. **Ekstrak Kunci Publik (untuk api-gateway)**
+**2. Ekstrak Kunci Publik (untuk api-gateway)**
 
 ```bash
 openssl rsa -in services/rest-api/private.key -pubout -out api-gateway/public.key
 ```
 
-3. **Install Dependensi**
+**3. Install Dependensi**
 
 ```bash
 npm install jsonwebtoken
