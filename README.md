@@ -1,6 +1,7 @@
 # Microservices Demo Application
 
 This project demonstrates a microservices architecture with:
+
 - REST API service for user management
 - GraphQL API service for posts/comments with subscriptions
 - API Gateway for routing requests
@@ -16,23 +17,27 @@ Frontend (Next.js) → API Gateway → REST API Service
 ## Services
 
 ### 1. REST API Service (Port 3001)
+
 - Express.js server
 - User CRUD operations
 - Endpoints: `/api/users`
 
 ### 2. GraphQL API Service (Port 4000)
+
 - Apollo Server with Express
 - Posts and comments management
 - Supports queries, mutations, and subscriptions
 - Endpoint: `/graphql`
 
 ### 3. API Gateway (Port 3000)
+
 - Routes requests to appropriate services
 - Rate limiting and CORS handling
 - Proxy for REST API: `/api/*`
 - Proxy for GraphQL: `/graphql`
 
 ### 4. Frontend App (Port 3002)
+
 - Next.js with TypeScript
 - Apollo Client for GraphQL
 - Axios for REST API calls
@@ -45,9 +50,28 @@ Frontend (Next.js) → API Gateway → REST API Service
 **Windows Users:**
 Simply double-click `start.bat` and choose an option from the menu!
 
+1. **Buat Kunci Privat (untuk services/rest-api)**
+
+```bash
+openssl genrsa -out services/rest-api/private.key 2048
+```
+
+2. **Ekstrak Kunci Publik (untuk api-gateway)**
+
+```bash
+openssl rsa -in services/rest-api/private.key -pubout -out api-gateway/public.key
+```
+
+3. **Install Dependensi**
+
+```bash
+npm install jsonwebtoken
+```
+
 **Or use command line:**
 
 1. **Development mode (with hot-reload):**
+
    ```bash
    npm run dev
    # or
@@ -55,6 +79,7 @@ Simply double-click `start.bat` and choose an option from the menu!
    ```
 
 2. **Production mode:**
+
    ```bash
    npm start
    # or
@@ -71,11 +96,13 @@ Simply double-click `start.bat` and choose an option from the menu!
 ### Manual Setup
 
 1. **Install dependencies for all services:**
+
    ```bash
    npm run install:all
    ```
 
 2. **Start each service individually:**
+
    ```bash
    # Terminal 1 - REST API
    cd services/rest-api
@@ -142,7 +169,11 @@ query {
 
 # Create a post
 mutation {
-  createPost(title: "Hello World", content: "This is my first post", author: "John Doe") {
+  createPost(
+    title: "Hello World"
+    content: "This is my first post"
+    author: "John Doe"
+  ) {
     id
     title
     content
@@ -166,11 +197,13 @@ subscription {
 ## Environment Variables
 
 ### API Gateway
+
 - `PORT`: Server port (default: 3000)
 - `REST_API_URL`: REST API service URL (default: http://localhost:3001)
 - `GRAPHQL_API_URL`: GraphQL API service URL (default: http://localhost:4000)
 
 ### Frontend
+
 - `NEXT_PUBLIC_API_GATEWAY_URL`: API Gateway URL (default: http://localhost:3000)
 - `NEXT_PUBLIC_GRAPHQL_URL`: GraphQL endpoint URL (default: http://localhost:4000/graphql)
 
